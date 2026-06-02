@@ -39,6 +39,11 @@ export interface VideoClip {
     fontSize?: number;
     color?: string;
     transitionType?: 'fade' | 'slide' | 'zoom';
+    speed: number;
+    isChromaKeyEnabled?: boolean;
+    chromaKeyColor?: string;
+    filter?: 'none' | 'grayscale' | 'sepia' | 'blur' | 'brightness' | 'invert';
+    isBackgroundRemoved?: boolean;
   };
 }
 

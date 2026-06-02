@@ -21,44 +21,64 @@ import {
   Settings,
   ChevronRight,
   Maximize2,
-  Volume2
+  Volume2,
+  Cloud,
+  LogOut,
+  User as UserIcon,
+  CircleDashed,
+  Cpu,
+  Palette,
+  Timer,
+  Eye,
+  EyeOff,
+  Link as LinkIcon,
+  Share2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Project, MediaAsset, VideoClip, Track } from './types';
 import { INITIAL_PROJECT, DEFAULT_ASSETS } from './constants';
+import { auth, signInWithGoogle } from './lib/firebase';
+import { firebaseService } from './lib/firebaseService';
+import { onAuthStateChanged, User } from 'firebase/auth';
 
 // --- Components ---
 
 // 1. Asset Library
-const AssetLibrary = ({ assets, onAddClip }: { assets: MediaAsset[], onAddClip: (asset: MediaAsset) => void }) => {
-  const [activeTab, setActiveTab] = useState<'media' | 'text' | 'effects'>('media');
+const AssetLibrary = ({ assets, onAddClip, project }: { assets: MediaAsset[], onAddClip: (asset: MediaAsset) => void, project: Project }) => {
+  const [activeTab, setActiveTab] = useState<'media' | 'text' | 'effects' | 'links'>('media');
   
   return (
     <div className="flex flex-col h-full bg-[#1A1A1A] border-r border-[#333]">
       <div className="flex bg-[#111] border-b border-[#333]">
         <button 
           onClick={() => setActiveTab('media')}
-          className={`flex-1 py-3 text-[10px] font-bold tracking-widest uppercase transition-colors ${activeTab === 'media' ? 'text-orange-500 border-b-2 border-orange-500' : 'text-gray-500 hover:text-gray-300'}`}
+          className={`flex-1 py-3 text-[9px] font-bold tracking-tighter uppercase transition-colors ${activeTab === 'media' ? 'text-orange-500 border-b-2 border-orange-500' : 'text-gray-500 hover:text-gray-300'}`}
         >
           Media
         </button>
         <button 
           onClick={() => setActiveTab('text')}
-          className={`flex-1 py-3 text-[10px] font-bold tracking-widest uppercase transition-colors ${activeTab === 'text' ? 'text-orange-500 border-b-2 border-orange-500' : 'text-gray-500 hover:text-gray-300'}`}
+          className={`flex-1 py-3 text-[9px] font-bold tracking-tighter uppercase transition-colors ${activeTab === 'text' ? 'text-orange-500 border-b-2 border-orange-500' : 'text-gray-500 hover:text-gray-300'}`}
         >
           Text
         </button>
         <button 
           onClick={() => setActiveTab('effects')}
-          className={`flex-1 py-3 text-[10px] font-bold tracking-widest uppercase transition-colors ${activeTab === 'effects' ? 'text-orange-500 border-b-2 border-orange-500' : 'text-gray-500 hover:text-gray-300'}`}
+          className={`flex-1 py-3 text-[9px] font-bold tracking-tighter uppercase transition-colors ${activeTab === 'effects' ? 'text-orange-500 border-b-2 border-orange-500' : 'text-gray-500 hover:text-gray-300'}`}
         >
           Effects
+        </button>
+        <button 
+          onClick={() => setActiveTab('links')}
+          className={`flex-1 py-3 text-[9px] font-bold tracking-tighter uppercase transition-colors ${activeTab === 'links' ? 'text-orange-500 border-b-2 border-orange-500' : 'text-gray-500 hover:text-gray-300'}`}
+        >
+          Links
         </button>
       </div>
 
       <div className="p-4 border-bottom border-[#333] flex justify-between items-center bg-[#1A1A1A]">
         <h2 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-          {activeTab === 'media' ? 'Media Assets' : activeTab === 'text' ? 'Text Templates' : 'Visual Effects'}
+          {activeTab === 'media' ? 'Media Assets' : activeTab === 'text' ? 'Text Templates' : activeTab === 'effects' ? 'Visual Effects' : 'Project Shortcuts'}
         </h2>
         <button className="p-1 hover:bg-gray-800 rounded transition-colors text-gray-400">
           <Plus size={14} />
@@ -105,6 +125,49 @@ const AssetLibrary = ({ assets, onAddClip }: { assets: MediaAsset[], onAddClip: 
             <p className="text-[9px] text-gray-600 uppercase tracking-widest">DRAG AND DROP EFFECTS<br/>COMING SOON</p>
           </div>
         )}
+
+        {/* Links Tab Content */}
+        {activeTab === 'links' && (
+          <div className="col-span-2 p-2 space-y-3">
+             <header className="mb-4">
+                <h3 className="text-[11px] font-black uppercase text-orange-500 tracking-tighter">Connection <span className="text-white">Hub</span></h3>
+                <p className="text-[8px] text-gray-500 font-mono">External references & sharing</p>
+             </header>
+             <a href="#" className="flex items-center justify-between p-3 bg-gray-900/50 border border-gray-800 rounded-xl hover:border-orange-500/50 transition-all group">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-500">
+                    <Download size={16} />
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold">Download APK</div>
+                    <div className="text-[8px] text-gray-500">Latest Android Build</div>
+                  </div>
+                </div>
+                <ChevronRight size={14} className="text-gray-600 group-hover:text-orange-500" />
+              </a>
+              <a href="#" className="flex items-center justify-between p-3 bg-gray-900/50 border border-gray-800 rounded-xl hover:border-blue-500/50 transition-all group">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500">
+                    <Share2 size={16} />
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold">Social Community</div>
+                    <div className="text-[8px] text-gray-500">Discord & Support</div>
+                  </div>
+                </div>
+                <ChevronRight size={14} className="text-gray-600 group-hover:text-blue-500" />
+              </a>
+              <div className="pt-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-1 h-3 bg-orange-500 rounded-full" />
+                  <span className="text-[10px] font-mono text-gray-500 uppercase tracking-widest">Shareable ID</span>
+                </div>
+                <div className="p-2 bg-black rounded border border-gray-800 font-mono text-[8px] text-gray-500 break-all select-all">
+                  PROJECT_REF: {project.id}
+                </div>
+              </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -134,6 +197,28 @@ const Timeline = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const zoom = 10; // pixels per second
+
+  // Automatically scroll horizontal timeline while playing if playhead goes beyond visible area
+  useEffect(() => {
+    if (!scrollRef.current) return;
+    const container = scrollRef.current;
+    const playheadX = currentTime * zoom;
+    const scrollLeft = container.scrollLeft;
+    const clientWidth = container.clientWidth;
+
+    const rightThreshold = scrollLeft + clientWidth - 40; // 40px buffer from the right visible edge
+    const leftThreshold = scrollLeft;
+
+    if (playheadX > rightThreshold || playheadX < leftThreshold) {
+      if (isPlaying) {
+        // Keep playhead positioned at 10% from the left edge of visible container during playback
+        container.scrollLeft = playheadX - (clientWidth * 0.1);
+      } else {
+        // If playhead jumps while paused, center it in the view
+        container.scrollLeft = playheadX - (clientWidth / 2);
+      }
+    }
+  }, [currentTime, isPlaying, zoom]);
 
   const handleTimelineClick = (e: React.MouseEvent) => {
     if (!scrollRef.current) return;
@@ -295,7 +380,13 @@ const PreviewPlayer = ({ project, currentTime }: { project: Project, currentTime
                     scale: clip.properties.scale,
                     x: clip.properties.position.x,
                     y: clip.properties.position.y,
-                    rotate: clip.properties.rotation
+                    rotate: clip.properties.rotation,
+                    filter: clip.properties.filter === 'none' ? 'none' : 
+                            clip.properties.filter === 'grayscale' ? 'grayscale(1)' :
+                            clip.properties.filter === 'sepia' ? 'sepia(1)' :
+                            clip.properties.filter === 'blur' ? 'blur(10px)' :
+                            clip.properties.filter === 'brightness' ? 'brightness(1.5)' :
+                            clip.properties.filter === 'invert' ? 'invert(1)' : 'none'
                   }}
                   className="absolute inset-0 flex items-center justify-center"
                 >
@@ -469,6 +560,86 @@ const Inspector = ({
           </div>
         </section>
 
+        {/* Speed Segment */}
+        <section className="pt-6 border-t border-gray-800">
+          <h3 className="text-[10px] font-bold text-gray-600 uppercase mb-4 tracking-tighter flex items-center gap-2">
+            <div className="w-1.5 h-1.5 bg-yellow-500 rounded-full" />
+            Time & Speed
+          </h3>
+          <div className="flex items-center justify-between">
+            <label className="text-[10px] text-gray-400 uppercase font-mono">Speed</label>
+            <div className="flex items-center gap-2">
+               <input 
+                 type="range" 
+                 className="w-24 accent-yellow-500" 
+                 value={selectedClip.properties.speed * 10} 
+                 min="1" max="50" 
+                 onChange={(e) => onUpdateProperties({ speed: parseInt(e.target.value) / 10 })} 
+               />
+               <span className="text-[10px] font-mono text-gray-300 w-8 text-right">{selectedClip.properties.speed.toFixed(1)}x</span>
+            </div>
+          </div>
+        </section>
+
+        {/* Chroma Key & Background */}
+        <section className="pt-6 border-t border-gray-800">
+           <h3 className="text-[10px] font-bold text-gray-600 uppercase mb-4 tracking-tighter flex items-center gap-2">
+            <div className="w-1.5 h-1.5 bg-green-500 rounded-full" />
+            Composite
+          </h3>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] text-gray-400 uppercase font-mono">Chroma Key</label>
+              <button 
+                onClick={() => onUpdateProperties({ isChromaKeyEnabled: !selectedClip.properties.isChromaKeyEnabled })}
+                className={`p-1 rounded transition-colors ${selectedClip.properties.isChromaKeyEnabled ? 'bg-green-500 text-black' : 'bg-gray-800 text-gray-500'}`}
+              >
+                {selectedClip.properties.isChromaKeyEnabled ? <Eye size={14} /> : <EyeOff size={14} />}
+              </button>
+            </div>
+            {selectedClip.properties.isChromaKeyEnabled && (
+              <div className="flex items-center justify-between">
+                <label className="text-[10px] text-gray-400 uppercase font-mono pl-4">Key Color</label>
+                <input 
+                  type="color" 
+                  className="w-6 h-6 rounded bg-transparent border-none cursor-pointer" 
+                  value={selectedClip.properties.chromaKeyColor || '#00ff00'}
+                  onChange={(e) => onUpdateProperties({ chromaKeyColor: e.target.value })}
+                 />
+              </div>
+            )}
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] text-gray-400 uppercase font-mono">Remove Background</label>
+              <button 
+                onClick={() => onUpdateProperties({ isBackgroundRemoved: !selectedClip.properties.isBackgroundRemoved })}
+                className={`px-2 py-1 text-[8px] font-bold rounded flex items-center gap-1 transition-all ${selectedClip.properties.isBackgroundRemoved ? 'bg-purple-500 text-white' : 'bg-gray-800 text-gray-500 hover:text-gray-300'}`}
+              >
+                <Cpu size={10} />
+                {selectedClip.properties.isBackgroundRemoved ? 'ENABLED' : 'AI REMOVE'}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Color Grading Segment */}
+        <section className="pt-6 border-t border-gray-800">
+           <h3 className="text-[10px] font-bold text-gray-600 uppercase mb-4 tracking-tighter flex items-center gap-2">
+            <div className="w-1.5 h-1.5 bg-orange-500 rounded-full" />
+            Filters & Style
+          </h3>
+          <div className="grid grid-cols-3 gap-2">
+            {['none', 'grayscale', 'sepia', 'blur', 'brightness', 'invert'].map((f) => (
+              <button
+                key={f}
+                onClick={() => onUpdateProperties({ filter: f as any })}
+                className={`py-1 text-[8px] font-bold uppercase rounded border transition-all ${selectedClip.properties.filter === f ? 'border-orange-500 text-orange-500 bg-orange-500/10' : 'border-gray-800 text-gray-600 hover:border-gray-700'}`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* AI Features Segment */}
         <section className="pt-6 border-t border-gray-800">
            <h3 className="text-[10px] font-bold text-gray-600 uppercase mb-4 tracking-tighter flex items-center gap-2">
@@ -498,6 +669,7 @@ const Inspector = ({
 // --- Main App Component ---
 
 export default function App() {
+  const [user, setUser] = useState<User | null>(null);
   const [project, setProject] = useState<Project>(INITIAL_PROJECT);
   const [currentTime, setCurrentTime] = useState(0);
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
@@ -506,8 +678,31 @@ export default function App() {
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
   
   const timerRef = useRef<number | null>(null);
+
+  // Auth Listener
+  useEffect(() => {
+    return onAuthStateChanged(auth, (u) => {
+      setUser(u);
+    });
+  }, []);
+
+  const handleSave = async () => {
+    if (!user) {
+      signInWithGoogle();
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await firebaseService.saveProject(project);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const handleExport = () => {
     setIsExporting(true);
@@ -572,6 +767,8 @@ export default function App() {
         position: { x: 0, y: 0 },
         scale: 1,
         rotation: 0,
+        speed: 1,
+        filter: 'none',
         text: asset.type === 'text' ? 'Double Click to Edit' : undefined,
         fontSize: asset.type === 'text' ? 48 : undefined,
         color: asset.type === 'text' ? '#ffffff' : undefined
@@ -720,6 +917,50 @@ export default function App() {
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          <button 
+            onClick={() => {
+              navigator.clipboard.writeText(window.location.href);
+              alert('Project link copied to clipboard!');
+            }}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-800 text-gray-400 hover:text-white hover:border-gray-700 transition-all text-[10px] font-bold uppercase tracking-widest"
+          >
+            <Share2 size={14} />
+            Share Link
+          </button>
+          
+          <div className="w-[1px] h-6 bg-[#333] mx-1" />
+
+          <button 
+            onClick={handleSave}
+            disabled={isSaving}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border transition-all text-[10px] font-bold uppercase tracking-widest ${isSaving ? 'border-orange-500/50 text-orange-500 animate-pulse' : 'border-gray-800 text-gray-400 hover:text-white hover:border-gray-700'}`}
+          >
+            <Cloud size={14} className={isSaving ? 'animate-bounce' : ''} />
+            {isSaving ? 'Saving...' : 'Cloud Save'}
+          </button>
+          
+          <div className="w-[1px] h-6 bg-[#333] mx-1" />
+
+          {user ? (
+            <div className="flex items-center gap-3 group">
+              <div className="flex flex-col items-end">
+                <span className="text-[10px] font-bold text-gray-200">{user.displayName || 'Creator'}</span>
+                <button onClick={() => auth.signOut()} className="text-[8px] text-gray-500 hover:text-red-400 uppercase tracking-widest font-mono">Sign Out</button>
+              </div>
+              <img src={user.photoURL || ''} alt="avatar" className="w-8 h-8 rounded-full border border-orange-500/50" />
+            </div>
+          ) : (
+            <button 
+              onClick={signInWithGoogle}
+              className="px-4 py-1.5 bg-white text-black text-[10px] font-black uppercase tracking-widest rounded hover:bg-gray-200 transition-all flex items-center gap-2"
+            >
+              <UserIcon size={14} />
+              Sign In
+            </button>
+          ) }
+
+          <div className="w-[1px] h-6 bg-[#333] mx-1" />
+
           <div className="flex items-center gap-2 group cursor-pointer px-3 py-1 bg-gray-900 rounded-full border border-gray-800">
             <div className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-orange-500 animate-pulse' : 'bg-gray-700'}`} />
             <span className="text-[10px] font-mono text-gray-400 group-hover:text-white transition-colors">{isPlaying ? 'Preview Rendering' : 'Idle'}</span>
@@ -807,7 +1048,7 @@ export default function App() {
           <div className="flex-1 flex overflow-hidden">
             {/* Asset Panel */}
             <div className="w-[280px]">
-              <AssetLibrary assets={assets} onAddClip={handleAddClip} />
+              <AssetLibrary assets={assets} onAddClip={handleAddClip} project={project} />
             </div>
             
             {/* Main Preview Container */}

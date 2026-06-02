@@ -78,7 +78,9 @@ export const INITIAL_PROJECT: Project = {
             opacity: 1,
             position: { x: 0, y: 0 },
             scale: 1,
-            rotation: 0
+            rotation: 0,
+            speed: 1,
+            filter: 'none'
           }
         }
       ]
